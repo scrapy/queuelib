@@ -298,3 +298,22 @@ def test_start_domains_iterator(domains):
     assert [queue.pop() for _ in domains] == list(reversed(domains))
     assert queue.pop() is None
     assert not queue.close()
+
+
+def test_push_does_not_scan_unrelated_keys():
+    comparisons = 0
+
+    class Key(int):
+        __hash__ = int.__hash__
+
+        def __eq__(self, other):
+            nonlocal comparisons
+            comparisons += 1
+            return super().__eq__(other)
+
+    q = RoundRobinQueue(lambda _: FifoMemoryQueue())
+    for i in range(100):
+        q.push(i, Key(i))
+    assert comparisons < 100
+    assert [q.pop() for _ in range(100)] == list(range(100))
+    assert not q.close()

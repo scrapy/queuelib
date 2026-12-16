@@ -46,7 +46,7 @@ class RoundRobinQueue:
         self.key_queue = deque(self.queues)
 
     def push(self, obj: Any, key: Hashable) -> None:
-        if key not in self.key_queue:
+        if key not in self.queues:
             self.queues[key] = self.qfactory(key)
             self.key_queue.appendleft(key)  # it's new, might as well pop first
         q = self.queues[key]
