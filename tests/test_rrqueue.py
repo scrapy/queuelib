@@ -317,3 +317,35 @@ def test_push_does_not_scan_unrelated_keys():
     assert comparisons < 100
     assert [q.pop() for _ in range(100)] == list(range(100))
     assert not q.close()
+
+
+def test_pop_error_keeps_queue_scheduled():
+    class PopError(Exception):
+        pass
+
+    class FailsOnceQueue(FifoMemoryQueue):
+        def pop(self):
+            item = super().pop()
+            if item == b"fail":
+                raise PopError
+            return item
+
+    q = RoundRobinQueue(
+        lambda key: FailsOnceQueue() if key == "faulty" else FifoMemoryQueue()
+    )
+    q.push(b"fail", "faulty")
+    q.push(b"other-first", "other")
+    q.push(b"other-second", "other")
+
+    with pytest.raises(PopError):
+        q.pop()
+
+    q.push(b"recovered", "faulty")
+    assert len(q) == 3
+    assert q.peek() == b"other-first"
+    assert q.pop() == b"other-first"
+    assert q.pop() == b"recovered"
+    assert q.pop() == b"other-second"
+    assert len(q) == 0
+    assert q.pop() is None
+    assert not q.close()
