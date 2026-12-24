@@ -59,6 +59,9 @@ search = "^\\(unreleased\\)$"
 replace = "(released on {now:%Y-%m-%d})"
 regex = true
 
+[tool.pytest.ini_options]
+filterwarnings = ["error"]
+
 [tool.coverage.run]
 branch = true
 omit = [
