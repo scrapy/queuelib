@@ -44,7 +44,8 @@ class PriorityQueue:
         self.qfactory = qfactory
         for p in startprios:
             self.queues[p] = self.qfactory(p)
-        self.curprio = min(self.queues) if self.queues else None
+        nonempty = [p for p, q in self.queues.items() if len(q) > 0]
+        self.curprio = min(nonempty) if nonempty else None
 
     def push(self, obj: Any, priority: int = 0) -> None:
         if priority not in self.queues:
@@ -55,6 +56,13 @@ class PriorityQueue:
             self.curprio = priority
 
     def pop(self) -> Any | None:
+        # Skip empty buckets (e.g. from startprios): they must not hide
+        # items in lower-priority buckets.
+        while self.curprio is not None and len(self.queues[self.curprio]) == 0:
+            q = self.queues.pop(self.curprio)
+            q.close()
+            prios = [p for p, q in self.queues.items() if len(q) > 0]
+            self.curprio = min(prios) if prios else None
         if self.curprio is None:
             return None
         q = self.queues[self.curprio]
@@ -67,9 +75,10 @@ class PriorityQueue:
         return m
 
     def peek(self) -> Any | None:
-        if self.curprio is None:
-            return None
-        return self.queues[self.curprio].peek()
+        for prio in sorted(self.queues):
+            if len(self.queues[prio]) > 0:
+                return self.queues[prio].peek()
+        return None
 
     def clear(self) -> None:
         for q in self.queues.values():
