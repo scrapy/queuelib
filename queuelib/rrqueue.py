@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from itertools import chain
 from typing import TYPE_CHECKING, Any
 
 from queuelib.queue import _clear
@@ -88,7 +89,10 @@ class RoundRobinQueue:
 
     def close(self) -> list[Hashable]:
         active = []
-        for k, q in self.queues.items():
+        # start_domains reconstructs the deque in this order. Include any
+        # unscheduled buckets too (e.g. if an inner pop raised).
+        for k in dict.fromkeys(chain(self.key_queue, self.queues)):
+            q = self.queues[k]
             if len(q):
                 active.append(k)
             q.close()
