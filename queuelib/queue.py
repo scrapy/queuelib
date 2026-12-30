@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import struct
 from abc import abstractmethod
@@ -176,8 +177,7 @@ class FifoDiskQueue:
     def clear(self) -> None:
         self.headf.close()
         self.tailf.close()
-        for chunk in Path(self.path).glob("q*"):
-            chunk.unlink()
+        self._remove_chunks()
         self.info["size"] = 0
         self.info["tail"] = [0, 0, 0]
         self.info["head"] = [0, 0]
@@ -213,9 +213,14 @@ class FifoDiskQueue:
     def _infopath(self) -> Path:
         return Path(self.path, "info.json")
 
+    def _remove_chunks(self) -> None:
+        # _openchunk pads the number to at least five digits.
+        for chunk in Path(self.path).glob("q*"):
+            if re.fullmatch(r"q[0-9]{5,}", chunk.name) and chunk.is_file():
+                chunk.unlink()
+
     def _cleanup(self) -> None:
-        for x in Path(self.path).glob("q*"):
-            x.unlink()
+        self._remove_chunks()
         Path(self.path, "info.json").unlink()
         with suppress(OSError):
             Path(self.path).rmdir()

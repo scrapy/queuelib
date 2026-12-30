@@ -385,6 +385,18 @@ class TestFifoDiskQueue(
         assert len(chunks) == 1
         q.close()
 
+    def test_clear_and_close_preserve_other_files(
+        self, make_queue: Callable[[], FifoDiskQueue], qpath: Path
+    ) -> None:
+        q = make_queue()
+        q.push(b"item")
+        notes = qpath / "queue.txt"
+        notes.write_bytes(b"notes")
+        q.clear()
+        assert notes.read_bytes() == b"notes"
+        q.close()
+        assert notes.read_bytes() == b"notes"
+
     def test_clear_removes_chunks(
         self, make_queue: Callable[[], FifoDiskQueue], qpath: Path
     ) -> None:
