@@ -46,7 +46,7 @@ class RoundRobinQueue:
         self.key_queue = deque(self.queues)
 
     def push(self, obj: Any, key: Hashable) -> None:
-        if key not in self.key_queue:
+        if key not in self.queues:
             self.queues[key] = self.qfactory(key)
             self.key_queue.appendleft(key)  # it's new, might as well pop first
         q = self.queues[key]
@@ -69,19 +69,19 @@ class RoundRobinQueue:
     def pop(self) -> Any | None:
         # pop until we find a valid object, closing necessary queues
         while True:
-            try:
-                key = self.key_queue.pop()
-            except IndexError:
+            if not self.key_queue:
                 return None
 
+            # Keep the key scheduled if popping from its queue raises.
+            self.key_queue.rotate()
+            key = self.key_queue[0]
             q = self.queues[key]
             m = q.pop()
 
             if len(q) == 0:
                 del self.queues[key]
+                self.key_queue.popleft()
                 q.close()
-            else:
-                self.key_queue.appendleft(key)
 
             if m is not None:
                 return m
