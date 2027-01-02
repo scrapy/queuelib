@@ -134,6 +134,19 @@ class TestLifoMemoryRRQueue(RRQueueTestMixin, LifoTestMixin, QueuelibTestCase):
 
 
 class DiskTestMixin:
+    def test_resume_keeps_the_next_domain(self):
+        for key in ("a", "b", "c"):
+            self.q.push(key.encode(), key)
+            self.q.push(key.encode(), key)
+        assert self.q.pop() == b"a"
+        assert self.q.peek() == b"b"
+
+        q = RoundRobinQueue(self.qfactory, self.q.close())
+        try:
+            assert [q.pop() for _ in range(5)] == [b"b", b"c", b"a", b"b", b"c"]
+        finally:
+            q.close()
+
     def test_peek_after_failed_push(self):
         with pytest.raises(TypeError):
             self.q.push(lambda x: x, "empty")
